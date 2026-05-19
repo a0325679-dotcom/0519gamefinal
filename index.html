@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>B2L5 文法大挑戰 - Living Above the Earth</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 太空星空背景與動態效果 */
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #f8fafc;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* 玻璃擬態樣式 */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        /* 隱藏捲軸但保持可滾動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        /* 確保內容淡入動畫 */
+        .fade-transition {
+            transition: opacity 0.8s ease-in-out;
+        }
+
+        /* 呼吸燈效果 (用於音符) */
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(0.95); }
+        }
+        .animate-music-playing {
+            animation: pulse-soft 2s infinite ease-in-out;
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <!-- 全域背景音樂 (隱藏元素) -->
+    <audio id="bg-music" loop preload="auto">
+        <source src="https://files.catbox.moe/hbi0lf.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 右下角浮動音樂控制按鈕 -->
+    <button id="music-toggle-btn" onclick="toggleMusic()" class="fixed bottom-6 right-6 z-[100] bg-slate-900/60 hover:bg-slate-800 text-white p-3.5 rounded-full backdrop-blur-md border border-white/20 transition-all shadow-[0_0_15px_rgba(0,0,0,0.5)] hover:scale-110 active:scale-95 group">
+        <!-- 播放中的圖示 (預設隱藏，待播放時顯示) -->
+        <svg id="icon-playing" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 hidden animate-music-playing" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+        </svg>
+        <!-- 靜音/暫停的圖示 (預設顯示) -->
+        <svg id="icon-muted" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-400 group-hover:text-white transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+    </button>
+
+    <!-- 0. 起始影片區域 (Intro Video) -->
+    <div id="screen-intro" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black fade-transition">
+        <video id="intro-video" class="absolute inset-0 w-full h-full object-cover opacity-80" autoplay muted playsinline>
+            <source src="https://files.catbox.moe/1hvy2v.mp4" type="video/mp4">
+            您的瀏覽器不支援影片標籤。
+        </video>
+        <!-- 漸層遮罩 -->
+        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/20 pointer-events-none"></div>
+        
+        <!-- 影片上方的控制介面 -->
+        <div class="absolute bottom-16 flex flex-col items-center justify-center w-full z-10 px-4 text-center">
+            <h2 class="animate-pulse text-2xl md:text-3xl font-bold text-blue-200 tracking-[0.2em] mb-6 drop-shadow-[0_0_15px_rgba(96,165,250,0.8)]">
+                連線至國際太空站 (ISS)...
+            </h2>
+            <button onclick="skipIntro()" class="bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/30 font-bold py-3 px-8 rounded-full transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.2)] hover:scale-105 active:scale-95 flex items-center gap-2">
+                <span>點擊進入任務</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+                </svg>
+            </button>
+            <p class="text-gray-400 text-xs mt-4 tracking-widest">(點擊任意處開始播放音樂)</p>
+        </div>
+    </div>
+
+    <!-- 自訂訊息提示框 (取代 alert) -->
+    <div id="toast" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-[60] transition-all duration-300 opacity-0 pointer-events-none scale-90">
+        <div id="toast-msg" class="bg-red-500 text-white px-6 py-3 rounded-full shadow-lg font-bold tracking-wide">
+            提示訊息
+        </div>
+    </div>
+
+    <!-- 主內容容器 -->
+    <div id="main-content" class="w-full max-w-5xl hidden opacity-0 fade-transition p-4">
+        
+        <!-- 1. 封面與排行榜區域 -->
+        <div id="screen-cover" class="glass-panel rounded-3xl p-8 flex flex-col md:flex-row gap-8">
+            
+            <!-- 左側：學生資料輸入 -->
+            <div class="flex-1 flex flex-col justify-center">
+                <div class="text-center mb-8 relative rounded-2xl overflow-hidden shadow-2xl border border-slate-600/50 group">
+                    <!-- 插入您指定的封面圖片 -->
+                    <img src="https://files.catbox.moe/g0217u.png" alt="B2L5 文法大挑戰封面" class="w-full h-48 md:h-72 object-cover object-center transition-transform duration-700 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?q=80&w=800&auto=format&fit=crop';">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/50 to-transparent opacity-90"></div>
+                    <div class="absolute bottom-6 left-0 w-full text-center px-4">
+                        <h1 class="text-3xl md:text-4xl font-extrabold text-white drop-shadow-lg mb-2 tracking-wide">
+                            B2L5 文法大挑戰
+                        </h1>
+                        <p class="text-sm md:text-base text-blue-200 font-medium drop-shadow">Living Above the Earth-and Beyond</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">班級 (Class)</label>
+                        <input type="text" id="input-class" placeholder="例如：205" class="w-full px-4 py-3 rounded-xl bg-slate-800/50 border border-slate-600 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition-all placeholder-gray-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">學號 (Student ID)</label>
+                        <input type="text" id="input-id" placeholder="例如：1100123" class="w-full px-4 py-3 rounded-xl bg-slate-800/50 border border-slate-600 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition-all placeholder-gray-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-1">姓名 (Name)</label>
+                        <input type="text" id="input-name" placeholder="您的姓名" class="w-full px-4 py-3 rounded-xl bg-slate-800/50 border border-slate-600 focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none transition-all placeholder-gray-500">
+                    </div>
+                    
+                    <button onclick="startGame()" class="w-full mt-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg transform transition-transform hover:scale-105 active:scale-95 text-lg">
+                        開始挑戰 🌟
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右側：排行榜 -->
+            <div class="flex-1 bg-slate-900/60 rounded-2xl p-6 border border-slate-700/50 flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <span>🏆</span> 英雄榜 (Top 10)
+                    </h2>
+                    <button onclick="exportToExcel()" class="text-sm bg-green-600 hover:bg-green-500 text-white px-3 py-1.5 rounded-lg shadow transition-colors flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        匯出成績
+                    </button>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto no-scrollbar rounded-xl bg-black/30 p-2 min-h-[300px]">
+                    <table class="w-full text-sm text-left text-gray-300">
+                        <thead class="text-xs text-gray-400 uppercase bg-black/20 sticky top-0">
+                            <tr>
+                                <th scope="col" class="px-3 py-2 rounded-tl-lg">名次</th>
+                                <th scope="col" class="px-3 py-2">班級/學號/姓名</th>
+                                <th scope="col" class="px-3 py-2 text-right rounded-tr-lg">分數</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body">
+                            <!-- 排名資料將透過 JS 動態產生 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 遊戲答題區域 -->
+        <div id="screen-game" class="glass-panel rounded-3xl p-8 hidden flex-col items-center w-full max-w-3xl mx-auto">
+            <div class="w-full flex justify-between items-center mb-6 text-gray-300 font-semibold border-b border-gray-600/50 pb-4">
+                <span id="player-info" class="text-blue-300 text-lg"></span>
+                <div class="flex gap-4">
+                    <span id="question-counter" class="bg-indigo-900/80 px-3 py-1 rounded-full text-sm border border-indigo-500/30">題數: 1/10</span>
+                    <span id="score-display" class="bg-purple-900/80 px-3 py-1 rounded-full text-sm border border-purple-500/30 text-yellow-300">分數: 0</span>
+                </div>
+            </div>
+
+            <div class="text-center w-full">
+                <h2 id="question-text" class="text-2xl md:text-3xl font-medium mb-8 leading-relaxed text-white drop-shadow-md">
+                    題目載入中...
+                </h2>
+
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full mb-8">
+                    <!-- 選項按鈕將透過 JS 動態產生 -->
+                </div>
+
+                <div id="feedback-area" class="h-16 flex items-center justify-center opacity-0 transition-opacity duration-300">
+                    <p id="feedback-text" class="text-xl font-bold rounded-full px-6 py-2 shadow-lg"></p>
+                </div>
+
+                <button id="next-btn" onclick="nextQuestion()" class="mt-4 hidden bg-white text-indigo-900 hover:bg-gray-200 font-bold py-3 px-10 rounded-full shadow-xl transform transition-transform hover:scale-105 mx-auto text-lg">
+                    下一題 ➡️
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 結果與結算區域 -->
+        <div id="screen-result" class="glass-panel rounded-3xl p-10 hidden flex-col items-center text-center w-full max-w-md mx-auto">
+            <div class="text-6xl mb-4" id="result-icon">🎯</div>
+            <h2 class="text-3xl font-bold mb-2">任務完成！</h2>
+            <p id="result-message" class="text-gray-300 mb-6">幹得好，太空人！</p>
+            
+            <div class="bg-black/30 rounded-2xl p-6 w-full mb-8 border border-gray-600/30">
+                <p class="text-sm text-gray-400 mb-1">最終得分</p>
+                <p id="final-score" class="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
+                    100
+                </p>
+            </div>
+
+            <button onclick="returnToCover()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg transform transition-transform hover:scale-105 active:scale-95 text-lg">
+                儲存成績並回首頁 🏠
+            </button>
+        </div>
+
+    </div>
+
+    <!-- JavaScript 邏輯 -->
+    <script>
+        // --- 音樂控制邏輯 ---
+        const bgMusic = document.getElementById('bg-music');
+        const iconPlaying = document.getElementById('icon-playing');
+        const iconMuted = document.getElementById('icon-muted');
+        
+        // 預設音量稍微調低，避免太刺耳
+        bgMusic.volume = 0.5;
+
+        // 全域互動監聽：確保任何點擊都能解除瀏覽器的音訊封鎖
+        document.body.addEventListener('click', function initAudio() {
+            if (bgMusic.paused && !bgMusic.hasAttribute('data-user-paused')) {
+                playAudio();
+            }
+            // 觸發一次後移除此全域監聽器
+            document.body.removeEventListener('click', initAudio);
+        }, { once: true });
+
+        function playAudio() {
+            bgMusic.play().then(() => {
+                iconPlaying.classList.remove('hidden');
+                iconMuted.classList.add('hidden');
+            }).catch(e => {
+                console.log("瀏覽器阻擋自動播放：", e);
+            });
+        }
+
+        function toggleMusic() {
+            if (bgMusic.paused) {
+                bgMusic.removeAttribute('data-user-paused'); // 移除使用者主動暫停標記
+                playAudio();
+            } else {
+                bgMusic.pause();
+                bgMusic.setAttribute('data-user-paused', 'true'); // 標記為使用者主動暫停
+                iconPlaying.classList.add('hidden');
+                iconMuted.classList.remove('hidden');
+            }
+        }
+
+        // --- 影片跳過與轉場邏輯 ---
+        function skipIntro() {
+            const introScreen = document.getElementById('screen-intro');
+            const mainContent = document.getElementById('main-content');
+            const video = document.getElementById('intro-video');
+
+            // 確保音樂有播放
+            if (bgMusic.paused && !bgMusic.hasAttribute('data-user-paused')) {
+                playAudio();
+            }
+
+            // 暫停影片
+            if (video) video.pause();
+
+            // 淡出影片畫面
+            introScreen.classList.add('opacity-0', 'pointer-events-none');
+            
+            // 等待淡出動畫(800ms)結束後切換顯示
+            setTimeout(() => {
+                introScreen.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+                setTimeout(() => {
+                    mainContent.classList.remove('opacity-0');
+                }, 50);
+            }, 800);
+        }
+
+        // 頁面載入初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            updateLeaderboardUI();
+            
+            const video = document.getElementById('intro-video');
+            if (video) {
+                video.addEventListener('ended', skipIntro);
+            }
+        });
+
+        // --- 遊戲題庫資料 ---
+        const questions = [
+            { q: "It is ___ hot today that you could fry eggs on the sidewalk.", options: ["so", "such", "very", "too"], ans: 0 },
+            { q: "Mr. Smith has ___ a unique laugh that you will know it's him when you hear him.", options: ["so", "such", "very", "too"], ans: 1 },
+            { q: "The online game is ___ exciting that Johnny cannot stop playing it.", options: ["so", "such", "also", "really"], ans: 0 },
+            { q: "This is ___ a hard question that nobody knows the answer.", options: ["so", "such", "very", "any"], ans: 1 },
+            { q: "Anna wondered ___ she should stop her classmate from cheating.", options: ["what", "whether", "where", "which"], ans: 1 },
+            { q: "My parents haven't decided ___ to the party.", options: ["if let me go they will", "if they will let me go", "let me go if they will", "they will let me go if"], ans: 1 },
+            { q: "Jennifer had ___ great courage that she decided to take up the challenge.", options: ["so", "such", "much", "very"], ans: 1 },
+            { q: "Alice doesn't know ___ this department store is having a final sale.", options: ["that", "if", "what", "which"], ans: 1 },
+            { q: "It's ___ a different environment that it can be difficult to live here.", options: ["so", "such", "very", "too"], ans: 1 },
+            { q: "This place is ___ far up in space that the gravity here is close to zero.", options: ["so", "such", "very", "too"], ans: 0 }
+        ];
+
+        // 遊戲狀態變數
+        let currentStudent = { classNum: "", id: "", name: "" };
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswered = false;
+
+        // --- 系統功能函數 ---
+        function showMessage(msg, isError = true) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.textContent = msg;
+            
+            if(isError) {
+                toastMsg.className = "bg-red-500 text-white px-6 py-3 rounded-full shadow-lg font-bold tracking-wide";
+            } else {
+                toastMsg.className = "bg-green-500 text-white px-6 py-3 rounded-full shadow-lg font-bold tracking-wide";
+            }
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'scale-90');
+            toast.classList.add('opacity-100', 'scale-100');
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'scale-90');
+                toast.classList.remove('opacity-100', 'scale-100');
+            }, 3000);
+        }
+
+        // --- 遊戲流程控制 ---
+        function startGame() {
+            // 確保音樂播放
+            if (bgMusic.paused && !bgMusic.hasAttribute('data-user-paused')) playAudio();
+
+            const classNum = document.getElementById('input-class').value.trim();
+            const id = document.getElementById('input-id').value.trim();
+            const name = document.getElementById('input-name').value.trim();
+
+            if (!classNum || !id || !name) {
+                showMessage("請輸入完整的班級、學號與姓名！", true);
+                return;
+            }
+
+            currentStudent = { classNum, id, name };
+            currentQuestionIndex = 0;
+            score = 0;
+
+            document.getElementById('screen-cover').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('screen-game').classList.add('flex');
+            
+            document.getElementById('player-info').textContent = `🧑‍🚀 ${name} (${classNum})`;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            const qData = questions[currentQuestionIndex];
+            
+            document.getElementById('question-counter').textContent = `題數: ${currentQuestionIndex + 1}/${questions.length}`;
+            document.getElementById('score-display').textContent = `分數: ${score}`;
+            document.getElementById('question-text').textContent = qData.q;
+            
+            document.getElementById('feedback-area').classList.add('opacity-0');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+            
+            qData.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.textContent = opt;
+                btn.className = "option-btn w-full bg-slate-800/80 border-2 border-slate-600 hover:border-blue-400 hover:bg-slate-700 text-white font-medium py-4 px-6 rounded-xl shadow transition-all duration-200 text-lg";
+                btn.onclick = () => checkAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedIndex, clickedBtn) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const qData = questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === qData.ans;
+            const buttons = document.querySelectorAll('.option-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-blue-400', 'hover:bg-slate-700');
+                
+                if (idx === qData.ans) {
+                    btn.classList.add('bg-green-600/90', 'border-green-400');
+                    btn.classList.remove('bg-slate-800/80', 'border-slate-600');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('bg-red-600/90', 'border-red-400');
+                    btn.classList.remove('bg-slate-800/80', 'border-slate-600');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            const feedbackArea = document.getElementById('feedback-area');
+            const feedbackText = document.getElementById('feedback-text');
+            
+            if (isCorrect) {
+                score += 10;
+                document.getElementById('score-display').textContent = `分數: ${score}`;
+                feedbackText.textContent = "✅ 正確！太棒了！";
+                feedbackText.className = "text-xl font-bold rounded-full px-6 py-2 shadow-lg bg-green-500/20 text-green-300 border border-green-500/50";
+            } else {
+                feedbackText.textContent = "❌ 答錯了，再接再厲！";
+                feedbackText.className = "text-xl font-bold rounded-full px-6 py-2 shadow-lg bg-red-500/20 text-red-300 border border-red-500/50";
+            }
+
+            feedbackArea.classList.remove('opacity-0');
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('flex');
+            document.getElementById('screen-result').classList.remove('hidden');
+            document.getElementById('screen-result').classList.add('flex');
+            document.getElementById('final-score').textContent = score;
+            
+            const icon = document.getElementById('result-icon');
+            const msg = document.getElementById('result-message');
+            
+            if (score === 100) {
+                icon.textContent = "🏆";
+                msg.textContent = "完美表現！你已經是太空文法大師了！";
+            } else if (score >= 80) {
+                icon.textContent = "🌟";
+                msg.textContent = "非常厲害！只差一點點就完美囉！";
+            } else if (score >= 60) {
+                icon.textContent = "👍";
+                msg.textContent = "及格過關！可以再複習一下課本內容喔！";
+            } else {
+                icon.textContent = "💪";
+                msg.textContent = "別氣餒，重看一次文法焦點再來挑戰吧！";
+            }
+        }
+
+        // --- 資料儲存與排行榜 ---
+        function saveScore() {
+            const now = new Date();
+            const dateStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+            
+            const newRecord = {
+                className: currentStudent.classNum,
+                studentId: currentStudent.id,
+                name: currentStudent.name,
+                score: score,
+                date: dateStr,
+                timestamp: Date.now()
+            };
+
+            let leaderboard = JSON.parse(localStorage.getItem('b2l5_leaderboard') || '[]');
+            leaderboard.push(newRecord);
+            
+            leaderboard.sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.timestamp - b.timestamp; 
+            });
+
+            localStorage.setItem('b2l5_leaderboard', JSON.stringify(leaderboard));
+            updateLeaderboardUI();
+        }
+
+        function updateLeaderboardUI() {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+            
+            const leaderboard = JSON.parse(localStorage.getItem('b2l5_leaderboard') || '[]');
+            
+            if (leaderboard.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" class="px-3 py-4 text-center text-gray-500">尚無挑戰紀錄，搶下第一名吧！</td></tr>';
+                return;
+            }
+
+            const top10 = leaderboard.slice(0, 10);
+            
+            top10.forEach((record, index) => {
+                let rankBadge = `${index + 1}`;
+                if (index === 0) rankBadge = '🥇';
+                else if (index === 1) rankBadge = '🥈';
+                else if (index === 2) rankBadge = '🥉';
+
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-gray-700/50 hover:bg-white/5 transition-colors";
+                tr.innerHTML = `
+                    <td class="px-3 py-3 text-lg font-bold w-16 text-center">${rankBadge}</td>
+                    <td class="px-3 py-3">
+                        <div class="font-medium text-white">${record.name}</div>
+                        <div class="text-xs text-gray-400">${record.className} | ${record.studentId}</div>
+                    </td>
+                    <td class="px-3 py-3 text-right font-bold text-yellow-400">${record.score}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function returnToCover() {
+            saveScore();
+            
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('flex');
+            
+            document.getElementById('screen-cover').classList.remove('hidden');
+            document.getElementById('screen-cover').classList.add('flex', 'md:flex-row', 'flex-col');
+            
+            showMessage("成績已儲存！", false);
+            
+            document.getElementById('input-id').value = '';
+            document.getElementById('input-name').value = '';
+        }
+
+        // --- 匯出 Excel (CSV) ---
+        function exportToExcel() {
+            const leaderboard = JSON.parse(localStorage.getItem('b2l5_leaderboard') || '[]');
+            
+            if (leaderboard.length === 0) {
+                showMessage("目前沒有任何成績資料可以匯出喔！", true);
+                return;
+            }
+
+            let csvContent = "\uFEFF";
+            csvContent += "排名,班級,學號,姓名,分數,測驗時間\n";
+
+            leaderboard.forEach((record, index) => {
+                const safeClass = `"${String(record.className).replace(/"/g, '""')}"`;
+                const safeId = `"${String(record.studentId).replace(/"/g, '""')}"`;
+                const safeName = `"${String(record.name).replace(/"/g, '""')}"`;
+                
+                csvContent += `${index + 1},${safeClass},${safeId},${safeName},${record.score},${record.date}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", "B2L5_文法挑戰成績.csv");
+            link.style.visibility = 'hidden';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showMessage("成績已成功匯出！", false);
+        }
+    </script>
+</body>
+</html>
